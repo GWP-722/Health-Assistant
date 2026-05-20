@@ -1,0 +1,29 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
+const config = {
+  port: process.env.PORT || 3001,
+
+  nodeEnv: process.env.NODE_ENV || 'development',
+
+  supabase: {
+    url: process.env.SUPABASE_URL || '',
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    anonKey: process.env.SUPABASE_ANON_KEY || '',
+  },
+
+  deepseek: {
+    apiKey: process.env.DEEPSEEK_API_KEY,
+    apiUrl: process.env.DEEPSEEK_API_URL || 'https://api.deepseek.com/chat/completions',
+    model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
+  },
+
+  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+
+  jwt: {
+    secret: process.env.JWT_SECRET || 'health_diet_jwt_secret_key_2026',
+    expiresIn: '7d',
+  },
+};
+
+export default config;

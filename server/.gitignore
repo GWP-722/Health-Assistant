@@ -1,0 +1,22 @@
+# 依赖目录
+node_modules/
+
+# 环境变量文件（密钥文件，严禁提交）
+.env
+.env.local
+.env.*.local
+
+# 日志文件
+*.log
+logs/
+
+# 编辑器配置
+.vscode/
+.idea/
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# 上传文件目录
+uploads/

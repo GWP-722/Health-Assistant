@@ -1,0 +1,254 @@
+.diet-form-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--z-dropdown);
+  animation: fadeIn 0.2s ease;
+  padding: 16px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.diet-form {
+  background: var(--color-bg-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: scaleIn 0.2s ease;
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.diet-form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.diet-form-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-primary);
+}
+
+.diet-form-header-left h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.diet-form-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  color: var(--color-text-tertiary);
+  transition: all var(--transition-fast);
+}
+
+.diet-form-close:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.diet-form-body {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.diet-form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.diet-form-row--split > .diet-form-group:first-child {
+  flex: 1;
+}
+
+.diet-form-row--split > .diet-form-group:last-child {
+  width: 160px;
+  flex-shrink: 0;
+}
+
+.diet-form-row--triple > .diet-form-group {
+  flex: 1;
+}
+
+.diet-form-row--quad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.diet-form-group--wide {
+  flex: 2 !important;
+}
+
+.diet-form-food-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.diet-form-input--qty {
+  width: 120px !important;
+  flex-shrink: 0;
+}
+
+.diet-form-ai-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+
+.diet-form-ai-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.diet-form-ai-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.diet-form-hint {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  margin-top: 4px;
+}
+
+.diet-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diet-form-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.diet-form-required {
+  color: var(--color-error);
+}
+
+.diet-form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--color-text-primary);
+  background: var(--color-bg-white);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.diet-form-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-bg);
+}
+
+.diet-form-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.diet-form-textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+.diet-form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.diet-form-btn {
+  padding: 10px 24px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  transition: all var(--transition-fast);
+}
+
+.diet-form-btn--cancel {
+  color: var(--color-text-secondary);
+  background: var(--color-bg-hover);
+}
+
+.diet-form-btn--cancel:hover {
+  color: var(--color-text-primary);
+  background: var(--color-border);
+}
+
+.diet-form-btn--submit {
+  color: var(--color-text-inverse);
+  background: var(--color-primary);
+}
+
+.diet-form-btn--submit:hover {
+  background: var(--color-primary-dark);
+}
+
+.diet-form-btn--submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .diet-form-row--split {
+    flex-direction: column;
+  }
+
+  .diet-form-row--split > .diet-form-group:last-child {
+    width: 100%;
+  }
+
+  .diet-form-row--quad {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .diet-form-food-row {
+    flex-wrap: wrap;
+  }
+
+  .diet-form-input--qty {
+    width: 100% !important;
+  }
+
+  .diet-form-ai-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

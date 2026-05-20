@@ -1,0 +1,582 @@
+/* ═══════════════════════════════════════════════════
+   Sidebar 侧边栏 - 桌面端展开260px / 折叠60px
+   ═══════════════════════════════════════════════════ */
+
+.sidebar {
+  position: relative;
+  width: var(--sidebar-width-expanded);
+  min-width: var(--sidebar-width-expanded);
+  height: 100%;
+  background: var(--color-bg-sidebar);
+  display: flex;
+  flex-direction: column;
+  transition: width var(--transition-sidebar), min-width var(--transition-sidebar);
+  overflow: hidden;
+  z-index: var(--z-sidebar);
+  border-right: 1px solid var(--color-border-sidebar);
+}
+
+.sidebar--collapsed {
+  width: var(--sidebar-width-collapsed);
+  min-width: var(--sidebar-width-collapsed);
+}
+
+/* 手机端遮罩 */
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: var(--z-sidebar-overlay);
+}
+
+/* ═══════════════════════════════════════════════════
+   Sidebar 头部
+   ═══════════════════════════════════════════════════ */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 10px;
+  flex-shrink: 0;
+}
+
+.sidebar--collapsed .sidebar-header {
+  justify-content: center;
+  padding: 14px 0 10px;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.sidebar-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #43A047, #66BB6A);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-brand-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-sidebar-active);
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
+.sidebar-toggle-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-xs);
+  color: var(--color-text-sidebar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.sidebar-toggle-btn:hover {
+  background: var(--color-bg-sidebar-hover);
+  color: var(--color-text-sidebar-active);
+}
+
+/* ═══════════════════════════════════════════════════
+   页面导航菜单
+   ═══════════════════════════════════════════════════ */
+.sidebar-nav {
+  padding: 0 10px 6px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-border-sidebar);
+  margin-bottom: 6px;
+}
+
+.sidebar--collapsed .sidebar-nav {
+  padding: 0 6px 6px;
+}
+
+.sidebar-nav-label {
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-sidebar);
+  transition: all var(--transition-fast);
+}
+
+.sidebar-nav-item:hover {
+  background: var(--color-bg-sidebar-hover);
+  color: var(--color-text-sidebar-active);
+}
+
+.sidebar-nav-item--active {
+  background: var(--color-bg-sidebar-active) !important;
+  color: var(--color-primary-light) !important;
+}
+
+.sidebar--collapsed .sidebar-nav-item {
+  justify-content: center;
+  padding: 9px;
+}
+
+/* ═══════════════════════════════════════════════════
+   新建对话按钮
+   ═══════════════════════════════════════════════════ */
+.sidebar-new-chat {
+  padding: 0 14px 10px;
+  flex-shrink: 0;
+}
+
+.sidebar--collapsed .sidebar-new-chat {
+  padding: 0 8px 10px;
+}
+
+.btn-new-session {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-sidebar-active);
+  background: var(--color-bg-sidebar-hover);
+  border: 1px solid var(--color-border-sidebar);
+  transition: all var(--transition-fast);
+}
+
+.btn-new-session:hover {
+  background: rgba(76,175,80,0.18);
+  border-color: rgba(76,175,80,0.3);
+}
+
+.btn-new-session--compact {
+  justify-content: center;
+  padding: 10px;
+}
+
+/* ═══════════════════════════════════════════════════
+   会话列表区域
+   ═══════════════════════════════════════════════════ */
+.sidebar-sessions {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 10px;
+}
+
+.sidebar--collapsed .sidebar-sessions {
+  padding: 0 6px;
+}
+
+.sessions-section-label {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sessions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ═══════════════════════════════════════════════════
+   空状态
+   ═══════════════════════════════════════════════════ */
+.sidebar-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.sidebar-empty-icon {
+  color: var(--color-text-tertiary);
+  opacity: 0.4;
+  margin-bottom: 10px;
+}
+
+.sidebar-empty-text {
+  font-size: 13px;
+  color: var(--color-text-sidebar);
+}
+
+.sidebar-empty-hint {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  margin-top: 4px;
+}
+
+/* ═══════════════════════════════════════════════════
+   SessionItem 会话项
+   ═══════════════════════════════════════════════════ */
+.session-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  color: var(--color-text-sidebar);
+  gap: 6px;
+}
+
+.session-item:hover {
+  background: var(--color-bg-sidebar-hover);
+}
+
+.session-item--active {
+  background: var(--color-bg-sidebar-active) !important;
+  color: var(--color-text-sidebar-active) !important;
+}
+
+.session-item--pinned {
+  background: rgba(255,255,255,0.02);
+}
+
+.session-item-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.session-item-icon {
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+.session-item-content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.session-item-title {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.session-item-time {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.session-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.session-item-pin-icon {
+  color: var(--color-primary);
+  opacity: 0.6;
+}
+
+/* ═══════════════════════════════════════════════════
+   会话项菜单
+   ═══════════════════════════════════════════════════ */
+.session-item-menu {
+  position: relative;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.session-item:hover .session-item-menu,
+.session-item-menu--visible {
+  opacity: 1;
+}
+
+.session-item-menu-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--color-text-sidebar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.session-item-menu-btn:hover {
+  background: rgba(255,255,255,0.1);
+  color: var(--color-text-sidebar-active);
+}
+
+.session-item-dropdown {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 4px;
+  min-width: 130px;
+  background: var(--color-bg-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-dropdown);
+  padding: 4px;
+  animation: dropdownIn 0.15s ease;
+}
+
+@keyframes dropdownIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  transition: background var(--transition-fast);
+}
+
+.dropdown-item:hover {
+  background: var(--color-bg-hover);
+}
+
+.dropdown-item--danger {
+  color: var(--color-error);
+}
+
+.dropdown-item--danger:hover {
+  background: rgba(239,83,80,0.08);
+}
+
+.session-item-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-dropdown) - 1);
+}
+
+.session-item-rename-input {
+  flex: 1;
+  padding: 3px 6px;
+  font-size: 13px;
+  border: 1px solid var(--color-primary);
+  border-radius: 4px;
+  background: var(--color-bg-input);
+  color: var(--color-text-primary);
+  outline: none;
+}
+
+/* ═══════════════════════════════════════════════════
+   折叠模式会话项
+   ═══════════════════════════════════════════════════ */
+.session-item--collapsed {
+  justify-content: center;
+  padding: 9px 0;
+  border-radius: var(--radius-sm);
+  margin: 1px 0;
+}
+
+.session-item-collapsed-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-sidebar);
+}
+
+.session-item--collapsed.session-item--active .session-item-collapsed-icon {
+  color: var(--color-primary);
+}
+
+/* 折叠悬浮预览 */
+.session-preview-popup {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--color-bg-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  padding: 8px 12px;
+  white-space: nowrap;
+  z-index: var(--z-dropdown);
+  animation: previewIn 0.15s ease;
+}
+
+@keyframes previewIn {
+  from { opacity: 0; transform: translateY(-50%) translateX(-4px); }
+  to { opacity: 1; transform: translateY(-50%) translateX(0); }
+}
+
+.session-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.session-preview-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-preview-pin {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.session-preview-time {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  display: block;
+}
+
+/* ═══════════════════════════════════════════════════
+   Sidebar 底部
+   ═══════════════════════════════════════════════════ */
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid var(--color-border-sidebar);
+  flex-shrink: 0;
+}
+
+.sidebar--collapsed .sidebar-footer {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sidebar-user--compact {
+  justify-content: center;
+}
+
+.sidebar-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-round);
+  background: rgba(255,255,255,0.08);
+  color: var(--color-text-sidebar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.sidebar-user-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sidebar-user-info {
+  min-width: 0;
+}
+
+.sidebar-user-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-sidebar);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sidebar-footer-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  color: var(--color-text-sidebar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.sidebar-footer-btn:hover {
+  background: var(--color-bg-sidebar-hover);
+  color: var(--color-text-sidebar-active);
+}
+
+/* ═══════════════════════════════════════════════════
+   响应式：平板/小屏幕 <1024px 侧边栏默认折叠
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+  .sidebar:not(.sidebar--collapsed) {
+    position: fixed;
+    left: 0;
+    top: 0;
+    height: 100vh;
+    box-shadow: var(--shadow-xl);
+  }
+
+  .sidebar:not(.sidebar--collapsed) + .sidebar-backdrop,
+  .sidebar-backdrop {
+    display: block;
+  }
+}
+
+@media (max-width: 767px) {
+  .sidebar-preview-popup {
+    left: auto;
+    right: calc(100% + 8px);
+  }
+}

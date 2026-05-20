@@ -1,0 +1,303 @@
+.img-rec-btn-wrapper {
+  margin-bottom: 12px;
+}
+
+/* 触发按钮 */
+.img-rec-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: 2px dashed var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-bg);
+  color: var(--color-primary-dark);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  width: 100%;
+  justify-content: center;
+}
+
+.img-rec-trigger-btn:hover {
+  background: var(--color-primary-bg-hover);
+  border-style: solid;
+}
+
+/* 加载卡片 */
+.img-rec-loading-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-white);
+  padding: 12px;
+  text-align: center;
+}
+
+.img-rec-preview-wrap {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-bottom: 10px;
+  max-height: 180px;
+}
+
+.img-rec-preview--small {
+  max-height: 120px;
+  margin-bottom: 8px;
+}
+
+.img-rec-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.img-rec-preview-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.img-rec-spinner {
+  color: #fff;
+  animation: img-rec-spin 1s linear infinite;
+}
+
+.img-rec-spinner-small {
+  animation: img-rec-spin 1s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes img-rec-spin {
+  to { transform: rotate(360deg); }
+}
+
+.img-rec-loading-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin-bottom: 8px;
+}
+
+.img-rec-engine-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  margin-bottom: 10px;
+}
+
+.img-rec-engine-dot {
+  margin: 0 4px;
+}
+
+.img-rec-cancel-btn {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  padding: 4px 16px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.img-rec-cancel-btn:hover {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+/* 结果卡片 */
+.img-rec-result-card {
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-md);
+  background: #F1F8E9;
+  padding: 12px;
+}
+
+.img-rec-result-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-success);
+  margin-bottom: 8px;
+}
+
+.img-rec-result-icon {
+  color: var(--color-success);
+}
+
+.img-rec-close-btn {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+}
+
+.img-rec-close-btn:hover {
+  background: rgba(0,0,0,0.06);
+}
+
+.img-rec-result-body {
+  margin-bottom: 10px;
+}
+
+.img-rec-food-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+
+.img-rec-result-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.img-rec-engine-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.img-rec-engine-badge--tensorflow {
+  background: #E8F5E9;
+  color: #2E7D32;
+}
+
+.img-rec-engine-badge--baidu {
+  background: #E3F2FD;
+  color: #1565C0;
+}
+
+.img-rec-confidence {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.img-rec-calories {
+  font-size: 13px;
+  color: var(--color-accent);
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.img-rec-all-dishes {
+  margin-top: 6px;
+}
+
+.img-rec-all-title {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  margin-bottom: 4px;
+}
+
+.img-rec-dish-tag {
+  display: inline-block;
+  font-size: 11px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 1px 8px;
+  margin-right: 4px;
+  margin-bottom: 4px;
+}
+
+/* 操作按钮 */
+.img-rec-result-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.img-rec-fill-btn {
+  flex: 1;
+  padding: 8px 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.img-rec-fill-btn:hover {
+  background: var(--color-primary-dark);
+}
+
+.img-rec-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-white);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.img-rec-retry-btn:hover {
+  background: var(--color-bg-hover);
+}
+
+/* 错误卡片 */
+.img-rec-error-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #FFCDD2;
+  border-radius: var(--radius-md);
+  background: #FFF5F5;
+  padding: 10px 12px;
+}
+
+.img-rec-error-icon {
+  color: var(--color-error);
+  flex-shrink: 0;
+}
+
+.img-rec-error-text {
+  flex: 1;
+  font-size: 13px;
+  color: var(--color-error);
+}
+
+/* 移动端响应 */
+@media (max-width: 480px) {
+  .img-rec-result-actions {
+    flex-direction: column;
+  }
+
+  .img-rec-preview-wrap {
+    max-height: 140px;
+  }
+
+  .img-rec-preview--small {
+    max-height: 90px;
+  }
+}

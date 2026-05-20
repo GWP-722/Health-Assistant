@@ -1,0 +1,257 @@
+/* ═══════════════════════════════════════════════════
+   ChatInput 底部输入区
+   ═══════════════════════════════════════════════════ */
+.chat-input-container {
+  flex-shrink: 0;
+  padding: 12px 20px 16px;
+  background: var(--color-bg-white);
+  border-top: 1px solid var(--color-border-light);
+}
+
+/* ═══════════════════════════════════════════════════
+   图片预览栏
+   ═══════════════════════════════════════════════════ */
+.chat-image-preview-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.chat-image-preview-thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 2px solid var(--color-primary-bg);
+}
+
+.chat-image-preview-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chat-image-remove-btn {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  transition: background var(--transition-fast);
+}
+
+.chat-image-remove-btn:hover {
+  background: var(--color-error);
+}
+
+.chat-image-preview-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+
+.chat-image-recog-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-tertiary);
+}
+
+.chat-image-recog-done {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.chat-image-confidence {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.chat-image-calories {
+  font-weight: 600;
+  color: var(--color-accent);
+  font-size: 12px;
+}
+
+.chat-image-engine {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.chat-image-recog-fail {
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+}
+
+.inline-spinner {
+  animation: img-rec-spin 1s linear infinite;
+}
+
+@keyframes img-rec-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ═══════════════════════════════════════════════════
+   输入包装器
+   ═══════════════════════════════════════════════════ */
+.chat-input-wrapper {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 7px 8px 7px 12px;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.chat-input-wrapper:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-bg);
+}
+
+/* ═══════════════════════════════════════════════════
+   相机按钮
+   ═══════════════════════════════════════════════════ */
+.chat-input-camera-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.chat-input-camera-btn:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-primary);
+}
+
+.chat-input-camera-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.chat-input-camera-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* ═══════════════════════════════════════════════════
+   文本输入区
+   ═══════════════════════════════════════════════════ */
+.chat-input-textarea {
+  flex: 1;
+  resize: none;
+  background: transparent;
+  font-size: 14.5px;
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  min-height: 24px;
+  max-height: 200px;
+  padding: 3px 0;
+  border: none;
+  outline: none;
+  overflow-y: auto;
+}
+
+.chat-input-textarea::placeholder {
+  color: var(--color-text-tertiary);
+  font-size: 14px;
+}
+
+.chat-input-textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* ═══════════════════════════════════════════════════
+   发送按钮
+   ═══════════════════════════════════════════════════ */
+.chat-input-send-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.chat-input-send-btn:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+  transform: scale(1.04);
+}
+
+.chat-input-send-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.chat-input-send-btn:disabled {
+  background: var(--color-border);
+  color: var(--color-text-tertiary);
+  cursor: not-allowed;
+}
+
+/* ═══════════════════════════════════════════════════
+   停止按钮
+   ═══════════════════════════════════════════════════ */
+.chat-input-stop-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--color-error);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.chat-input-stop-btn:hover {
+  background: #D32F2F;
+  transform: scale(1.04);
+}
+
+/* ═══════════════════════════════════════════════════
+   输入提示
+   ═══════════════════════════════════════════════════ */
+.chat-input-hint {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
