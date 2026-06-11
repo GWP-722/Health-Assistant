@@ -336,6 +336,26 @@
   background: var(--color-primary-bg);
 }
 
+.action-btn--delete {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.chat-message:hover .action-btn--delete {
+  opacity: 1;
+}
+
+.action-btn--delete-active {
+  opacity: 1 !important;
+  color: var(--color-error);
+  background: rgba(239, 83, 80, 0.08);
+}
+
+.action-btn--delete:hover {
+  color: var(--color-error);
+  background: rgba(239, 83, 80, 0.12);
+}
+
 .action-copied {
   font-size: 10px;
   color: var(--color-primary);
@@ -470,4 +490,94 @@
   border-color: #FFCDD2 !important;
   border-width: 2px;
   background: #FFF5F5 !important;
+}
+
+/* ═══════════════════════════════════════════════════
+    删除确认弹窗
+   ═══════════════════════════════════════════════════ */
+.chat-message__delete-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease;
+}
+
+.delete-confirm-dialog {
+  background: #fff;
+  border-radius: var(--radius-md, 8px);
+  padding: 20px 24px;
+  min-width: 280px;
+  max-width: 340px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  animation: scaleIn 0.2s ease;
+}
+
+.delete-confirm-dialog p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--color-text-primary, #1f2937);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.delete-confirm-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.delete-confirm-btn {
+  padding: 8px 20px;
+  border-radius: var(--radius-sm, 6px);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+}
+
+.delete-confirm-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.delete-confirm-btn--cancel {
+  background: var(--color-bg-secondary, #f3f4f6);
+  color: var(--color-text-secondary, #6b7280);
+  border-color: var(--color-border, #e5e7eb);
+}
+
+.delete-confirm-btn--cancel:hover:not(:disabled) {
+  background: #e5e7eb;
+}
+
+.delete-confirm-btn--confirm {
+  background: var(--color-error, #ef5350);
+  color: #fff;
+}
+
+.delete-confirm-btn--confirm:hover:not(:disabled) {
+  background: #dc2626;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 767px) {
+  .delete-confirm-dialog {
+    min-width: 260px;
+    padding: 16px 20px;
+    margin: 0 20px;
+  }
 }

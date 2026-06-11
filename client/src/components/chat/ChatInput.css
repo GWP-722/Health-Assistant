@@ -255,3 +255,31 @@
   font-size: 11px;
   color: var(--color-text-tertiary);
 }
+
+/* ═══════════════════════════════════════════════════
+   移动端适配
+   ═══════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  .chat-input-container {
+    padding: 10px 14px 14px;
+  }
+
+  .chat-input-wrapper {
+    padding: 8px 12px;
+  }
+
+  .chat-input-textarea {
+    font-size: 16px;
+    min-height: 40px;
+  }
+
+  .chat-input-send-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .chat-input-send-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+}

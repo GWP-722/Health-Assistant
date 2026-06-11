@@ -1,5 +1,6 @@
 import supabase from '../config/supabase.js';
 import config from '../config/index.js';
+import { getReportCache, setReportCache, getAiCache, setAiCache } from '../utils/reportCache.js';
 
 const LOCAL_DATE_FMT = (d) => {
   const yy = d.getFullYear();
@@ -12,11 +13,85 @@ export async function getWeeklyReport(req, res, next) {
   try {
     const userId = req.user.userId;
     const type = req.query.type || 'week';
+    const offset = parseInt(req.query.offset) || 0;
+    const forceRefresh = req.query.refresh === '1';
 
     const now = new Date();
     const dayOfWeek = now.getDay() || 7;
+
+    if (type === 'month') {
+      const targetMonth = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+      const periodStart = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), 1);
+      const periodEnd = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0);
+      const prevStart = new Date(targetMonth.getFullYear(), targetMonth.getMonth() - 1, 1);
+      const prevEnd = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), 0);
+      const periodLabel = `${targetMonth.getFullYear()}年${targetMonth.getMonth() + 1}月`;
+      const thisWeekStart = LOCAL_DATE_FMT(periodStart);
+      const thisWeekEnd = LOCAL_DATE_FMT(periodEnd);
+      const lastWeekStart = LOCAL_DATE_FMT(prevStart);
+      const lastWeekEnd = LOCAL_DATE_FMT(prevEnd);
+
+      if (!forceRefresh) {
+        const cached = getReportCache(userId, type, thisWeekStart, thisWeekEnd);
+        if (cached) {
+          return res.json({ success: true, data: cached, fromCache: true });
+        }
+      }
+
+      const [thisWeekLogs, lastWeekLogs, userProfile, userPrefs] = await Promise.all([
+        fetchDietLogs(userId, thisWeekStart, thisWeekEnd),
+        fetchDietLogs(userId, lastWeekStart, lastWeekEnd),
+        fetchUserProfile(userId),
+        fetchUserPreferences(userId),
+      ]);
+
+      const thisWeek = aggregateByDay(thisWeekLogs, thisWeekStart, thisWeekEnd);
+      const lastWeek = aggregateByDay(lastWeekLogs, lastWeekStart, lastWeekEnd);
+      const thisWeekSummary = computeSummary(thisWeek.dailyData);
+      const lastWeekSummary = computeSummary(lastWeek.dailyData);
+      const dailyTarget = Number(userPrefs?.daily_calorie_target) || 2000;
+      const primaryGoal = userPrefs?.primary_goal || 'balanced';
+      const thisWeekCompliance = computeCompliance(thisWeek.dailyData, dailyTarget);
+      const lastWeekCompliance = computeCompliance(lastWeek.dailyData, dailyTarget);
+      const dietaryStructure = computeDietaryStructure(thisWeek.summary);
+      const lastWeekStructure = computeDietaryStructure(lastWeek.summary);
+
+      const comparison = buildComparison(thisWeekSummary, lastWeekSummary, thisWeekCompliance, lastWeekCompliance, thisWeek, lastWeek);
+
+      const goalMap = { weight_loss: '减脂', muscle_gain: '增肌', balanced: '均衡饮食' };
+
+      const data = {
+        userInfo: {
+          nickname: userProfile?.nickname || userProfile?.username || '',
+          primaryGoal: goalMap[primaryGoal] || primaryGoal,
+          dailyTarget,
+          periodLabel,
+          reportType: type,
+        },
+        dailyData: thisWeek.dailyData,
+        summary: thisWeekSummary,
+        dietaryStructure,
+        lastWeekStructure,
+        compliance: thisWeekCompliance,
+        dailyTarget,
+        primaryGoal,
+        comparison,
+        period: { start: thisWeekStart, end: thisWeekEnd, label: periodLabel },
+        offset,
+      };
+
+      setReportCache(userId, type, thisWeekStart, thisWeekEnd, data);
+
+      return res.json({
+        success: true,
+        data,
+        fromCache: false,
+      });
+    }
+
+    // Week mode
     const thisMonday = new Date(now);
-    thisMonday.setDate(now.getDate() - dayOfWeek + 1);
+    thisMonday.setDate(now.getDate() - dayOfWeek + 1 + offset * 7);
     const thisSunday = new Date(thisMonday);
     thisSunday.setDate(thisMonday.getDate() + 6);
 
@@ -25,28 +100,23 @@ export async function getWeeklyReport(req, res, next) {
     const lastSunday = new Date(lastMonday);
     lastSunday.setDate(lastMonday.getDate() + 6);
 
-    let periodStart, periodEnd;
-    let prevStart, prevEnd;
-    let periodLabel;
-
-    if (type === 'month') {
-      periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-      prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      prevEnd = new Date(now.getFullYear(), now.getMonth(), 0);
-      periodLabel = `${now.getFullYear()}年${now.getMonth() + 1}月`;
-    } else {
-      periodStart = thisMonday;
-      periodEnd = thisSunday;
-      prevStart = lastMonday;
-      prevEnd = lastSunday;
-      periodLabel = getWeekLabel(thisMonday, thisSunday);
-    }
+    const periodStart = thisMonday;
+    const periodEnd = thisSunday;
+    const prevStart = lastMonday;
+    const prevEnd = lastSunday;
+    const periodLabel = getWeekLabel(thisMonday, thisSunday);
 
     const thisWeekStart = LOCAL_DATE_FMT(periodStart);
     const thisWeekEnd = LOCAL_DATE_FMT(periodEnd);
     const lastWeekStart = LOCAL_DATE_FMT(prevStart);
     const lastWeekEnd = LOCAL_DATE_FMT(prevEnd);
+
+    if (!forceRefresh) {
+      const cached = getReportCache(userId, type, thisWeekStart, thisWeekEnd);
+      if (cached) {
+        return res.json({ success: true, data: cached, fromCache: true });
+      }
+    }
 
     const [thisWeekLogs, lastWeekLogs, userProfile, userPrefs] = await Promise.all([
       fetchDietLogs(userId, thisWeekStart, thisWeekEnd),
@@ -70,52 +140,9 @@ export async function getWeeklyReport(req, res, next) {
     const dietaryStructure = computeDietaryStructure(thisWeek.summary);
     const lastWeekStructure = computeDietaryStructure(lastWeek.summary);
 
-    const comparison = {
-      totalCalories: {
-        current: thisWeekSummary.totalCalories,
-        previous: lastWeekSummary.totalCalories,
-        change: thisWeekSummary.totalCalories - lastWeekSummary.totalCalories,
-        changePercent: lastWeekSummary.totalCalories > 0
-          ? Math.round((thisWeekSummary.totalCalories - lastWeekSummary.totalCalories) / lastWeekSummary.totalCalories * 100)
-          : 0,
-      },
-      avgDailyCalories: {
-        current: thisWeekSummary.avgDailyCalories,
-        previous: lastWeekSummary.avgDailyCalories,
-        change: thisWeekSummary.avgDailyCalories - lastWeekSummary.avgDailyCalories,
-      },
-      avgProtein: {
-        current: thisWeekSummary.avgProtein,
-        previous: lastWeekSummary.avgProtein,
-        change: Math.round((thisWeekSummary.avgProtein - lastWeekSummary.avgProtein) * 10) / 10,
-      },
-      avgCarbs: {
-        current: thisWeekSummary.avgCarbs,
-        previous: lastWeekSummary.avgCarbs,
-        change: Math.round((thisWeekSummary.avgCarbs - lastWeekSummary.avgCarbs) * 10) / 10,
-      },
-      avgFat: {
-        current: thisWeekSummary.avgFat,
-        previous: lastWeekSummary.avgFat,
-        change: Math.round((thisWeekSummary.avgFat - lastWeekSummary.avgFat) * 10) / 10,
-      },
-      complianceRate: {
-        current: thisWeekCompliance.rate,
-        previous: lastWeekCompliance.rate,
-        change: Math.round((thisWeekCompliance.rate - lastWeekCompliance.rate) * 10) / 10,
-      },
-      recordDays: {
-        current: thisWeek.dailyData.length,
-        previous: lastWeek.dailyData.length,
-        change: thisWeek.dailyData.length - lastWeek.dailyData.length,
-      },
-    };
+    const comparison = buildComparison(thisWeekSummary, lastWeekSummary, thisWeekCompliance, lastWeekCompliance, thisWeek, lastWeek);
 
-    const goalMap = {
-      weight_loss: '减脂',
-      muscle_gain: '增肌',
-      balanced: '均衡饮食',
-    };
+    const goalMap = { weight_loss: '减脂', muscle_gain: '增肌', balanced: '均衡饮食' };
 
     const userInfo = {
       nickname: userProfile?.nickname || userProfile?.username || '',
@@ -125,24 +152,73 @@ export async function getWeeklyReport(req, res, next) {
       reportType: type,
     };
 
+    const data = {
+      userInfo,
+      dailyData: thisWeek.dailyData,
+      summary: thisWeekSummary,
+      dietaryStructure,
+      lastWeekStructure,
+      compliance: thisWeekCompliance,
+      dailyTarget,
+      primaryGoal,
+      comparison,
+      period: { start: thisWeekStart, end: thisWeekEnd, label: periodLabel },
+      offset,
+    };
+
+    setReportCache(userId, type, thisWeekStart, thisWeekEnd, data);
+
     res.json({
       success: true,
-      data: {
-        userInfo,
-        dailyData: thisWeek.dailyData,
-        summary: thisWeekSummary,
-        dietaryStructure,
-        lastWeekStructure,
-        compliance: thisWeekCompliance,
-        dailyTarget,
-        primaryGoal,
-        comparison,
-        period: { start: thisWeekStart, end: thisWeekEnd, label: periodLabel },
-      },
+      data,
+      fromCache: false,
     });
   } catch (error) {
     next(error);
   }
+}
+
+function buildComparison(thisWeekSummary, lastWeekSummary, thisWeekCompliance, lastWeekCompliance, thisWeek, lastWeek) {
+  return {
+    totalCalories: {
+      current: thisWeekSummary.totalCalories,
+      previous: lastWeekSummary.totalCalories,
+      change: thisWeekSummary.totalCalories - lastWeekSummary.totalCalories,
+      changePercent: lastWeekSummary.totalCalories > 0
+        ? Math.round((thisWeekSummary.totalCalories - lastWeekSummary.totalCalories) / lastWeekSummary.totalCalories * 100)
+        : 0,
+    },
+    avgDailyCalories: {
+      current: thisWeekSummary.avgDailyCalories,
+      previous: lastWeekSummary.avgDailyCalories,
+      change: thisWeekSummary.avgDailyCalories - lastWeekSummary.avgDailyCalories,
+    },
+    avgProtein: {
+      current: thisWeekSummary.avgProtein,
+      previous: lastWeekSummary.avgProtein,
+      change: Math.round((thisWeekSummary.avgProtein - lastWeekSummary.avgProtein) * 10) / 10,
+    },
+    avgCarbs: {
+      current: thisWeekSummary.avgCarbs,
+      previous: lastWeekSummary.avgCarbs,
+      change: Math.round((thisWeekSummary.avgCarbs - lastWeekSummary.avgCarbs) * 10) / 10,
+    },
+    avgFat: {
+      current: thisWeekSummary.avgFat,
+      previous: lastWeekSummary.avgFat,
+      change: Math.round((thisWeekSummary.avgFat - lastWeekSummary.avgFat) * 10) / 10,
+    },
+    complianceRate: {
+      current: thisWeekCompliance.rate,
+      previous: lastWeekCompliance.rate,
+      change: Math.round((thisWeekCompliance.rate - lastWeekCompliance.rate) * 10) / 10,
+    },
+    recordDays: {
+      current: thisWeek.dailyData.length,
+      previous: lastWeek.dailyData.length,
+      change: thisWeek.dailyData.length - lastWeek.dailyData.length,
+    },
+  };
 }
 
 export async function getAiEvaluation(req, res, next) {
@@ -152,6 +228,17 @@ export async function getAiEvaluation(req, res, next) {
 
     if (!reportData) {
       return res.status(400).json({ success: false, message: '缺少报告数据' });
+    }
+
+    const type = reportData.reportType || (reportData.period?.label?.includes('月') ? 'month' : 'week');
+    const periodStart = reportData.period?.start;
+    const periodEnd = reportData.period?.end;
+
+    if (periodStart && periodEnd) {
+      const cached = getAiCache(userId, type, periodStart, periodEnd);
+      if (cached) {
+        return res.json({ success: true, data: cached, fromCache: true });
+      }
     }
 
     const prompt = buildAiEvaluationPrompt(reportData);
@@ -217,7 +304,11 @@ export async function getAiEvaluation(req, res, next) {
       evaluation = { overallRating: aiText, improvements: [] };
     }
 
-    res.json({ success: true, data: evaluation });
+    if (periodStart && periodEnd) {
+      setAiCache(userId, type, periodStart, periodEnd, evaluation);
+    }
+
+    res.json({ success: true, data: evaluation, fromCache: false });
   } catch (error) {
     console.error('AI评估失败:', error.message);
     res.json({

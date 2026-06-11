@@ -37,5 +37,30 @@ CREATE INDEX IF NOT EXISTS idx_diet_logs_user_date ON diet_logs(user_id, meal_da
 CREATE INDEX IF NOT EXISTS idx_diet_logs_created ON diet_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_diet_logs_session ON diet_logs(session_id);
 
+-- ============================================================
+-- 添加 source 列（区分手动记录 manual / 聊天AI记录 chat）
+-- ============================================================
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM information_schema.columns WHERE table_name='diet_logs' AND column_name='source') THEN
+    RAISE NOTICE 'source 列已存在，跳过';
+  ELSE
+    ALTER TABLE diet_logs ADD COLUMN source TEXT DEFAULT 'manual' CHECK (source IN ('manual', 'chat'));
+    -- 将已有 session_id 不为空的记录标记为 chat 来源
+    UPDATE diet_logs SET source = 'chat' WHERE session_id IS NOT NULL;
+    RAISE NOTICE 'source 列已添加，chat 记录已回填';
+  END IF;
+END $$;
+
+-- ============================================================
+-- 添加 quantity 列（如果尚不存在）
+-- ============================================================
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM information_schema.columns WHERE table_name='diet_logs' AND column_name='quantity') THEN
+    ALTER TABLE diet_logs ADD COLUMN quantity TEXT DEFAULT '';
+  END IF;
+END $$;
+
 -- 注意：后端使用 service_role key 访问，绕过 RLS
 -- 所有权限控制在后端中间件层完成

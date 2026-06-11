@@ -3,7 +3,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import {
   loadSessionMessages, clearMessages,
   addUserMessage, startStreaming, appendToken, setStreamStatus,
-  finishStreaming, finishStreamingWithMeta, streamError
+  finishStreaming, finishStreamingWithMeta, streamError,
+  removeMessage
 } from '../store/chatSlice.js';
 import { fetchSessions, setCurrentSession } from '../store/sessionsSlice.js';
 import { streamChatMessage, streamImageChat } from '../services/chatService.js';
@@ -188,6 +189,10 @@ function HomePage() {
     setPrefillInput(quoted);
   }, []);
 
+  const handleDeleteMessage = useCallback((msgId) => {
+    dispatch(removeMessage({ token, messageId: msgId }));
+  }, [dispatch, token]);
+
   return (
     <div className="home-page">
       {/* 顶部标题栏 */}
@@ -214,6 +219,7 @@ function HomePage() {
             }
             onFollowUp={handleFollowUp}
             onQuote={handleQuote}
+            onDelete={!msg.isStreaming ? handleDeleteMessage : undefined}
           />
         ))}
 

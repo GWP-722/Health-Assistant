@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Bot, User, Copy, RefreshCw, ThumbsUp, ThumbsDown, Quote, AlertTriangle, CheckCircle, ShieldAlert } from 'lucide-react';
+import { Bot, User, Copy, RefreshCw, ThumbsUp, ThumbsDown, Quote, Trash2, AlertTriangle, CheckCircle, ShieldAlert } from 'lucide-react';
 import './ChatMessage.css';
 
 function getRiskConfig(level) {
@@ -47,6 +47,7 @@ const ChatMessage = memo(function ChatMessage({
   onFeedback,
   onFollowUp,
   onQuote,
+  onDelete,
 }) {
   const { id: msgId, role, content, timestamp, isStreaming, ragInfo, image, imageUrl, hasImage, has_image } = message;
   const hasImageFlag = !!(image || imageUrl || hasImage || has_image);
@@ -58,6 +59,8 @@ const ChatMessage = memo(function ChatMessage({
   const [copied, setCopied] = useState(false);
   const [feedbackState, setFeedbackState] = useState(null);
   const [imageError, setImageError] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const isUser = role === 'user';
   const isAI = role === 'assistant' || role === 'ai';
@@ -88,6 +91,19 @@ const ChatMessage = memo(function ChatMessage({
 
   function handleRegenerate() {
     onRegenerate?.(msgId);
+  }
+
+  async function handleDelete() {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await onDelete?.(msgId);
+    } catch {
+      // error handled by parent
+    } finally {
+      setDeleting(false);
+      setShowDeleteConfirm(false);
+    }
   }
 
   return (
@@ -208,9 +224,43 @@ const ChatMessage = memo(function ChatMessage({
                   </button>
                 </>
               )}
+
+              {onDelete && (
+                <button
+                  className={`action-btn action-btn--delete ${showDeleteConfirm ? 'action-btn--delete-active' : ''}`}
+                  onClick={() => setShowDeleteConfirm(true)}
+                  title="删除消息"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
             </div>
           )}
         </div>
+
+        {showDeleteConfirm && (
+          <div className="chat-message__delete-overlay" onClick={() => setShowDeleteConfirm(false)}>
+            <div className="delete-confirm-dialog" onClick={(e) => e.stopPropagation()}>
+              <p>确定删除这条消息吗？</p>
+              <div className="delete-confirm-actions">
+                <button
+                  className="delete-confirm-btn delete-confirm-btn--cancel"
+                  onClick={() => setShowDeleteConfirm(false)}
+                  disabled={deleting}
+                >
+                  取消
+                </button>
+                <button
+                  className="delete-confirm-btn delete-confirm-btn--confirm"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                >
+                  {deleting ? '删除中...' : '删除'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {isUser && (

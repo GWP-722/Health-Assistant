@@ -9,6 +9,14 @@ import { estimateNutrition } from '../utils/nutritionEstimator.js';
 import { findById as findUser } from '../models/User.js';
 import { getPreferences } from '../models/Memory.js';
 
+/** 本地日期格式化（避免 toISOString() 的 UTC 偏移导致日期错位） */
+function fmtLocalDate(d) {
+  const yy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
 export async function handleChatStream(req, res) {
   try {
     const { message, sessionId } = req.body;
@@ -127,7 +135,17 @@ export async function handleChatStream(req, res) {
     }
 
     let extraContext = '';
-    if (intentResult.subIntent === 'history_query' && userId) {
+    // ============================================================
+    // 核心修复：所有饮食相关意图（非仅 history_query）都查 diet_logs 数据库
+    // 用户问"我吃了什么/今天饮食/上周热量/帮我记录"时，都拉取真实数据拼入 Prompt
+    // ============================================================
+    const dietRelatedIntents = [
+      'history_query', 'food_log', 'nutrition_query', 'weight_loss',
+      'muscle_gain', 'balanced_diet', 'diet_plan', 'general_chat'
+    ];
+    const hasFoodKeywords = /(?:吃了|饮食|记录|热量|卡路里|营养|食谱|菜单|计划|昨天|前天|今天|上周|本周|最近|摄入)/.test(userMessage);
+
+    if (userId && (dietRelatedIntents.includes(intentResult.subIntent) || hasFoodKeywords)) {
       const { startDate, endDate } = parseDateFromMessage(userMessage, intentResult.extractedData);
       try {
         const dietLogs = await getByUserAndDateRange(userId, startDate, endDate);
@@ -138,6 +156,14 @@ export async function handleChatStream(req, res) {
     }
 
     const systemContent = `你是专业的AI营养师"健康饮食助手"。用中文回复，友好亲切。
+
+【最高优先级：数据来源规则】
+- 当系统提供了【用户的饮食记录】时，你必须基于这些数据库真实数据回答用户的饮食问题
+- 不要依赖对话上下文记忆，因为用户可能新建了对话
+- 如果数据库没有任何记录（显示"暂无饮食记录"），如实告诉用户
+- 汇总时明确列出：日期、餐次、食物、热量
+- 如果用户问"我今天/昨天/本周吃了什么"，只回答数据库中的记录
+- 用户档案信息（身高/体重/过敏/目标）来自 profile，与饮食记录是两套独立数据
 
 【重要规则：用户信息严格隔离】
 - 每个用户的信息完全独立，绝不混淆！
@@ -383,12 +409,14 @@ async function autoRecordDietLog(userId, userMessage, intentResult, sessionId) {
         mealDate,
         mealType,
         foodName: item.foodName || '',
+        quantity: item.quantity || '',
         calories: Math.round(item.calories || 0),
         protein: Number(item.protein) || 0,
         carbs: Number(item.carbs) || 0,
         fat: Number(item.fat) || 0,
         notes: item.notes || `从对话自动记录（${dateInfo.label}）`,
         sessionId: sessionId || null,
+        source: 'chat',
       });
     }
 
@@ -401,7 +429,68 @@ async function autoRecordDietLog(userId, userMessage, intentResult, sessionId) {
   }
 }
 
+/**
+ * 从自然语言中提取明确的年月日（如"5月16日"、"2026年3月8日"、"5/16"）
+ */
+function extractExplicitDate(message) {
+  // 1. 完整年月日：2026年5月16日、2026-05-16、2026.5.16、2026/5/16
+  let match = message.match(/(\d{4})\s*[年\-\.\/]\s*(\d{1,2})\s*[月\-\.\/]\s*(\d{1,2})\s*[日号]?/);
+  if (match) {
+    const year = parseInt(match[1]);
+    const month = parseInt(match[2]);
+    const day = parseInt(match[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const d = new Date(year, month - 1, day);
+      if (d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day) {
+        return fmtLocalDate(d);
+      }
+    }
+  }
+
+  // 2. 省略年份的月日：5月16日、5月16号、5.16、5/16
+  match = message.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]/);
+  if (match) {
+    const month = parseInt(match[1]);
+    const day = parseInt(match[2]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const now = new Date();
+      const year = now.getFullYear();
+      const d = new Date(year, month - 1, day);
+      if (d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day) {
+        return fmtLocalDate(d);
+      }
+    }
+  }
+
+  // 3. 简写月日（无"月"字）：5.16、5/16、5-16
+  match = message.match(/(?<!\d)(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})(?!\s*[\/\-\.]\s*\d)/);
+  if (match) {
+    const month = parseInt(match[1]);
+    const day = parseInt(match[2]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const now = new Date();
+      const year = now.getFullYear();
+      const d = new Date(year, month - 1, day);
+      if (d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day) {
+        return fmtLocalDate(d);
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * 从用户消息和 AI 提取数据中解析日期范围
+ * 使用本地时间方法避免 UTC 转换带来的日期偏移
+ */
 function parseDateFromMessage(message, extractedData) {
+  // 优先提取明确日期（如"5月16日"）
+  const explicitDate = extractExplicitDate(message);
+  if (explicitDate) {
+    return { startDate: explicitDate, endDate: explicitDate };
+  }
+
   const dateMap = [
     { keys: ['前天'], offset: -2 },
     { keys: ['昨天', '昨晚'], offset: -1 },
@@ -412,18 +501,18 @@ function parseDateFromMessage(message, extractedData) {
   let startDate;
   let endDate;
   const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  const todayStr = fmtLocalDate(today);
 
   if (message.includes('这周') || message.includes('本周')) {
     const day = today.getDay() || 7;
     const monday = new Date(today);
     monday.setDate(today.getDate() - day + 1);
-    startDate = monday.toISOString().split('T')[0];
+    startDate = fmtLocalDate(monday);
     endDate = todayStr;
   } else if (message.includes('最近') || message.includes('近几天')) {
     const past = new Date(today);
     past.setDate(today.getDate() - 7);
-    startDate = past.toISOString().split('T')[0];
+    startDate = fmtLocalDate(past);
     endDate = todayStr;
   } else {
     let found = false;
@@ -432,7 +521,7 @@ function parseDateFromMessage(message, extractedData) {
         if (message.includes(key)) {
           const target = new Date(today);
           target.setDate(today.getDate() + item.offset);
-          const dateStr = target.toISOString().split('T')[0];
+          const dateStr = fmtLocalDate(target);
           startDate = dateStr;
           endDate = dateStr;
           found = true;
@@ -449,10 +538,16 @@ function parseDateFromMessage(message, extractedData) {
   }
 
   if (extractedData?.queryDate) {
-    const extra = parseDateFromMessage(String(extractedData.queryDate), {});
-    if (extra.startDate !== todayStr) {
-      startDate = extra.startDate;
-      endDate = extra.endDate;
+    const extraDate = extractExplicitDate(String(extractedData.queryDate));
+    if (extraDate) {
+      startDate = extraDate;
+      endDate = extraDate;
+    } else {
+      const extra = parseDateFromMessage(String(extractedData.queryDate), {});
+      if (extra.startDate !== todayStr) {
+        startDate = extra.startDate;
+        endDate = extra.endDate;
+      }
     }
   }
 
@@ -461,7 +556,7 @@ function parseDateFromMessage(message, extractedData) {
 
 function formatDietLogsForPrompt(logs, startDate, endDate) {
   if (!logs || logs.length === 0) {
-    return `\n\n【用户的饮食记录】\n时间段 ${startDate}~${endDate} 暂无饮食记录。\n请如实告诉用户"暂时没有找到这段时间的饮食记录"，不要编造数据。\n\n`;
+    return `\n\n【用户的饮食记录 — 来自 diet_logs 数据库】\n时间段 ${startDate}~${endDate} 暂无饮食记录。\n请如实告诉用户"暂时没有找到这段时间的饮食记录"，不要编造数据。\n如果用户问"我今天吃了什么"，告诉用户可以手动添加或让AI帮忙记录。\n\n`;
   }
 
   const grouped = {};
@@ -470,7 +565,7 @@ function formatDietLogsForPrompt(logs, startDate, endDate) {
     grouped[log.mealDate].push(log);
   }
 
-  let text = '\n\n【用户的饮食记录 — 以下是数据库中的真实数据，请据此回答】\n';
+  let text = '\n\n【用户的饮食记录 — 以下是 diet_logs 数据库中的真实数据，请据此回答（新建对话不影响此数据）】\n';
   const dates = Object.keys(grouped).sort().reverse();
 
   let totalCal = 0;
@@ -487,7 +582,9 @@ function formatDietLogsForPrompt(logs, startDate, endDate) {
       if (log.carbs > 0) macros.push(`碳水${log.carbs}g`);
       if (log.fat > 0) macros.push(`脂肪${log.fat}g`);
       const macroStr = macros.length > 0 ? ` (${macros.join(', ')})` : '';
-      text += `  - ${log.mealType}: ${log.foodName} ${log.calories}kcal${macroStr}\n`;
+      const qtyStr = log.quantity ? ` ${log.quantity}` : '';
+      const srcTag = log.source === 'chat' ? ' [AI记录]' : '';
+      text += `  - ${log.mealType}: ${log.foodName}${qtyStr} ${log.calories}kcal${macroStr}${srcTag}\n`;
     }
   }
   text += `\n📊 ${dates.length}天合计热量: ${totalCal}kcal\n`;
@@ -497,20 +594,20 @@ function formatDietLogsForPrompt(logs, startDate, endDate) {
 }
 
 /**
- * 从消息中解析相对日期
+ * 从消息中解析相对日期（使用本地时间避免 UTC 偏移）
  */
 function parseRelativeDateInline(message) {
   const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  const todayStr = fmtLocalDate(today);
   if (/昨天|昨晚/.test(message)) {
     const d = new Date(today);
     d.setDate(d.getDate() - 1);
-    return { date: d.toISOString().split('T')[0], label: '昨天' };
+    return { date: fmtLocalDate(d), label: '昨天' };
   }
   if (/前天/.test(message)) {
     const d = new Date(today);
     d.setDate(d.getDate() - 2);
-    return { date: d.toISOString().split('T')[0], label: '前天' };
+    return { date: fmtLocalDate(d), label: '前天' };
   }
   return { date: todayStr, label: '今天' };
 }

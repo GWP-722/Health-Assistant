@@ -9,7 +9,12 @@ import MonthlyCalendarPopup from '../components/MonthlyCalendarPopup.jsx';
 import './DietLogPage.css';
 
 function getTodayStr() {
-  return new Date().toISOString().split('T')[0];
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function fmtDateObj(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 const MEAL_ICONS = {
@@ -41,6 +46,41 @@ function DietLogPage() {
   const [editingLog, setEditingLog] = useState(null);
   const [editForm, setEditForm] = useState({ mealDate: '', mealType: '早餐', foodName: '', calories: '' });
   const [savingEdit, setSavingEdit] = useState(false);
+  const [calendarLoaded, setCalendarLoaded] = useState(false);
+
+  const loadCalendarDates = useCallback(async (year, month) => {
+    if (!token) return;
+    try {
+      const res = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL || '/api'}/diet-logs/calendar?year=${year}&month=${month}`,
+        { headers: { 'Authorization': `Bearer ${token}` } }
+      );
+      const data = await res.json();
+      if (data.success) {
+        setRecordDates(data.data.dates || []);
+        setCalendarLoaded(true);
+      }
+    } catch { /* 加载失败不阻塞 */ }
+  }, [token]);
+
+  const refreshCalendarDates = useCallback(() => {
+    const d = new Date(selectedDate);
+    loadCalendarDates(d.getFullYear(), d.getMonth() + 1);
+  }, [selectedDate, loadCalendarDates]);
+
+  useEffect(() => {
+    if (token) {
+      const d = new Date(selectedDate);
+      loadCalendarDates(d.getFullYear(), d.getMonth() + 1);
+    }
+  }, [token]); // 页面初始化时预加载
+
+  useEffect(() => {
+    if (token && selectedDate) {
+      const [y, m] = selectedDate.split('-').map(Number);
+      loadCalendarDates(y, m);
+    }
+  }, [selectedDate]); // 切换月份时更新日历数据
 
   const loadData = useCallback(async () => {
     if (!token) return;
@@ -66,6 +106,7 @@ function DietLogPage() {
       await createDietLog(token, formData);
       setShowForm(false);
       await loadData();
+      refreshCalendarDates();
     } catch (err) {
       setError(err.message || '创建失败');
     }
@@ -76,6 +117,7 @@ function DietLogPage() {
     try {
       await deleteDietLog(token, id);
       await loadData();
+      refreshCalendarDates();
     } catch (err) {
       setError(err.message || '删除失败');
     }
@@ -105,6 +147,7 @@ function DietLogPage() {
       });
       setEditingLog(null);
       await loadData();
+      refreshCalendarDates();
     } catch (err) {
       alert('修改失败：' + (err.message || '请稍后重试'));
     } finally {
@@ -122,32 +165,21 @@ function DietLogPage() {
   // 打开日历面板，加载当月有记录的日期
   const handleOpenCalendar = async () => {
     setShowCalendar(true);
-    if (!token) return;
-    const d = new Date(selectedDate);
-    const year = d.getFullYear();
-    const month = d.getMonth() + 1;
-    try {
-      const res = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL || '/api'}/diet-logs/calendar?year=${year}&month=${month}`,
-        { headers: { 'Authorization': `Bearer ${token}` } }
-      );
-      const data = await res.json();
-      if (data.success) {
-        setRecordDates(data.data.dates || []);
-      }
-    } catch { /* 加载失败不阻塞 */ }
+    refreshCalendarDates();
   };
 
   const handlePrevDay = () => {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() - 1);
-    setSelectedDate(d.toISOString().split('T')[0]);
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() - 1);
+    setSelectedDate(fmtDateObj(dt));
   };
 
   const handleNextDay = () => {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() + 1);
-    const next = d.toISOString().split('T')[0];
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + 1);
+    const next = fmtDateObj(dt);
     if (next <= getTodayStr()) {
       setSelectedDate(next);
     }
@@ -174,7 +206,6 @@ function DietLogPage() {
           </button>
 
           <div className="diet-log-date-display">
-            <Calendar size={18} className="diet-log-date-icon" />
             <input
               type="date"
               className="diet-log-date-input"
@@ -326,6 +357,7 @@ function DietLogPage() {
           hasRecordDates={recordDates}
           onSelectDate={setSelectedDate}
           onClose={() => setShowCalendar(false)}
+          onMonthChange={(year, monthIndex) => loadCalendarDates(year, monthIndex + 1)}
         />
       )}
 

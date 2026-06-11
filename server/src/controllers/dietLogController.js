@@ -1,6 +1,15 @@
 import * as DietLog from '../models/DietLog.js';
 import { estimateNutrition } from '../utils/nutritionEstimator.js';
 import supabase from '../config/supabase.js';
+import { clearUserReportCache } from '../utils/reportCache.js';
+
+/** 本地日期格式化（避免 toISOString() 的 UTC 偏移） */
+function fmtLocalDate(d) {
+  const yy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
 
 export async function estimateDietNutrition(req, res, next) {
   try {
@@ -52,14 +61,15 @@ export async function getRecordDates(req, res, next) {
 
     // 查询该月所有饮食记录的日期
     const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
-    const endDate = new Date(year, month, 0).toISOString().split('T')[0];
+    const endDate = new Date(year, month, 0); // 下月第0天 = 本月最后一天
+    const endDateStr = fmtLocalDate(endDate);
 
     const { data, error } = await supabase
       .from('diet_logs')
       .select('meal_date')
       .eq('user_id', userId)
       .gte('meal_date', startDate)
-      .lte('meal_date', endDate)
+      .lte('meal_date', endDateStr)
       .order('meal_date');
 
     if (error) throw error;
@@ -80,12 +90,21 @@ export async function getRecordDates(req, res, next) {
 export async function getDietLogs(req, res, next) {
   try {
     const userId = req.user.userId;
-    const { date } = req.query;
+    const { date, startDate, endDate } = req.query;
+
+    // 日期范围查询（聊天窗口使用）
+    if (startDate && endDate) {
+      const logs = await DietLog.getByUserAndDateRange(userId, startDate, endDate);
+      return res.json({
+        success: true,
+        data: { logs, stats: null },
+      });
+    }
 
     if (!date) {
       return res.status(400).json({
         success: false,
-        message: '请提供日期参数（格式：YYYY-MM-DD）',
+        message: '请提供日期参数（格式：YYYY-MM-DD），或 startDate + endDate',
       });
     }
 
@@ -105,7 +124,7 @@ export async function getDietLogs(req, res, next) {
 export async function createDietLog(req, res, next) {
   try {
     const userId = req.user.userId;
-    const { mealDate, mealType, foodName, calories, protein, carbs, fat, notes } = req.body;
+    const { mealDate, mealType, foodName, calories, protein, carbs, fat, notes, source, quantity } = req.body;
 
     if (!mealDate || !mealType || !foodName || calories === undefined || calories === null) {
       return res.status(400).json({
@@ -133,7 +152,7 @@ export async function createDietLog(req, res, next) {
     }
 
     // 禁止未来日期
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = fmtLocalDate(new Date());
     if (mealDate > todayStr) {
       return res.status(400).json({
         success: false,
@@ -161,15 +180,19 @@ export async function createDietLog(req, res, next) {
       mealDate,
       mealType,
       foodName: foodName.trim(),
+      quantity: quantity || '',
       calories: Math.round(Number(calories)),
       protein: protein !== undefined ? Number(protein) : 0,
       carbs: carbs !== undefined ? Number(carbs) : 0,
       fat: fat !== undefined ? Number(fat) : 0,
       notes: notes || '',
+      source: source || 'manual', // 前端传 manual，聊天AI传 chat
     });
 
     // 记录解析日志：原始输入 → 解析日期 → 最终存入日期
-    console.log(`📝 [手工记录] 用户=${userId} 日期=${mealDate} 餐次=${mealType} 食物=${foodName} 热量=${Math.round(Number(calories))}kcal`);
+    console.log(`📝 [饮食记录] 来源=${log.source} 用户=${userId} 日期=${mealDate} 餐次=${mealType} 食物=${foodName} 热量=${Math.round(Number(calories))}kcal`);
+
+    clearUserReportCache(userId);
 
     res.status(201).json({
       success: true,
@@ -203,7 +226,7 @@ export async function updateDietLog(req, res, next) {
       if (!dateRegex.test(mealDate)) {
         return res.status(400).json({ success: false, message: '日期格式不正确' });
       }
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = fmtLocalDate(new Date());
       if (mealDate > todayStr) {
         return res.status(400).json({ success: false, message: '不能设置未来日期' });
       }
@@ -250,10 +273,14 @@ export async function updateDietLog(req, res, next) {
       foodName: data.food_name, calories: Number(data.calories),
       protein: Number(data.protein) || 0, carbs: Number(data.carbs) || 0,
       fat: Number(data.fat) || 0, notes: data.notes || '',
-      sessionId: data.session_id || null, createdAt: data.created_at,
+      quantity: data.quantity || '',
+      sessionId: data.session_id || null, source: data.source || 'manual',
+      createdAt: data.created_at,
     };
 
     console.log(`✏️ [编辑记录] 用户=${userId} 记录ID=${id} 新日期=${result.mealDate} 新餐次=${result.mealType} 新食物=${result.foodName}`);
+
+    clearUserReportCache(userId);
 
     res.json({
       success: true,
@@ -286,6 +313,8 @@ export async function deleteDietLog(req, res, next) {
         message: '记录不存在或无权删除',
       });
     }
+
+    clearUserReportCache(userId);
 
     res.json({
       success: true,

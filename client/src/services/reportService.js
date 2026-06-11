@@ -13,8 +13,8 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-export async function fetchWeeklyReport(type = 'week') {
-  const { data } = await api.get(`${API_BASE}/report/weekly`, { params: { type } });
+export async function fetchWeeklyReport(type = 'week', offset = 0, refresh = false) {
+  const { data } = await api.get(`${API_BASE}/report/weekly`, { params: { type, offset, refresh: refresh ? '1' : undefined } });
   return data;
 }
 

@@ -54,6 +54,44 @@
   color: #374151;
 }
 
+.report-period-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.period-nav-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #6b7280;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.period-nav-btn:hover:not(:disabled) {
+  background: #e5e7eb;
+  color: #1f2937;
+}
+
+.period-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.period-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+  white-space: nowrap;
+  min-width: 120px;
+  text-align: center;
+}
+
 .report-header-right {
   display: flex;
   gap: 8px;
@@ -81,6 +119,26 @@
 .refresh-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.cache-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cache-status--fresh {
+  background: #E8F5E9;
+  color: #2E7D32;
+}
+
+.cache-status--cache {
+  background: #E3F2FD;
+  color: #1565C0;
 }
 
 .spin {

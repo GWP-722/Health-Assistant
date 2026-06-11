@@ -1,7 +1,6 @@
 import axios from 'axios';
+import config from '../config/index.js';
 
-const API_KEY = 'DUpvRFsFM5P8ybFMhyQJZhvG';
-const SECRET_KEY = 'WKKX7nwmnnhPkNZFsowJQwZXcUsWI6uu';
 const TOKEN_URL = 'https://aip.baidubce.com/oauth/2.0/token';
 
 let cachedToken = null;
@@ -22,8 +21,8 @@ async function getAccessToken() {
       const response = await axios.post(TOKEN_URL, null, {
         params: {
           grant_type: 'client_credentials',
-          client_id: API_KEY,
-          client_secret: SECRET_KEY,
+          client_id: config.baidu.apiKey,
+          client_secret: config.baidu.secretKey,
         },
         timeout: 15000,
       });

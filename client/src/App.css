@@ -3,5 +3,13 @@
 .app-container {
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+}
+
+/* 移动端安全区域适配（刘海屏/底部Home指示条） */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .app-container {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }

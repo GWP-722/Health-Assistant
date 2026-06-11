@@ -50,10 +50,6 @@
   position: relative;
 }
 
-.diet-log-date-icon {
-  color: var(--color-primary);
-}
-
 .diet-log-date-input {
   position: absolute;
   inset: 0;

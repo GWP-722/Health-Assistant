@@ -121,22 +121,28 @@ CREATE TRIGGER trg_chat_histories_updated_at
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
 -- ============================================================
--- 5. diet_logs（每日饮食记录）
+-- 5. diet_logs（每日饮食记录 — 统一表，手动记录+聊天AI记录合一）
 -- ============================================================
 CREATE TABLE IF NOT EXISTS diet_logs (
-  id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id      UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-  log_date     DATE NOT NULL DEFAULT CURRENT_DATE,
-  food         TEXT NOT NULL,
-  meal_type    TEXT DEFAULT 'snack' CHECK (meal_type IN ('breakfast','lunch','dinner','snack','water')),
-  quantity     TEXT DEFAULT '',
-  calories     INTEGER DEFAULT 0,
-  meal_time    TEXT DEFAULT '',
-  note         TEXT DEFAULT '',
-  created_at   TIMESTAMPTZ DEFAULT now()
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  session_id UUID REFERENCES sessions(id) ON DELETE SET NULL,
+  meal_date  DATE NOT NULL DEFAULT CURRENT_DATE,
+  meal_type  TEXT NOT NULL DEFAULT '加餐' CHECK (meal_type IN ('早餐', '午餐', '晚餐', '加餐')),
+  food_name  TEXT NOT NULL,
+  quantity   TEXT DEFAULT '',
+  calories   NUMERIC DEFAULT 0,
+  protein    NUMERIC DEFAULT 0,
+  carbs      NUMERIC DEFAULT 0,
+  fat        NUMERIC DEFAULT 0,
+  notes      TEXT DEFAULT '',
+  source     TEXT DEFAULT 'manual' CHECK (source IN ('manual', 'chat')),
+  created_at TIMESTAMPTZ DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_diet_logs_user_date ON diet_logs(user_id, log_date DESC);
+CREATE INDEX IF NOT EXISTS idx_diet_logs_user_date ON diet_logs(user_id, meal_date DESC);
+CREATE INDEX IF NOT EXISTS idx_diet_logs_created ON diet_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_diet_logs_session ON diet_logs(session_id);
 
 -- ============================================================
 -- 6. memory_summaries（长期记忆摘要）

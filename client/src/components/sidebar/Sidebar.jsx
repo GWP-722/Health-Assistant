@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   MessageSquarePlus, Pin, PinOff, Trash2, Pencil,
   ChevronLeft, ChevronRight, Settings, LogOut, User,
-  MessageCircle, Utensils, BarChart3
+  MessageCircle, Utensils, BarChart3, Receipt, Coffee
 } from 'lucide-react';
 import {
   fetchSessions, addSession, removeSession, editSession,
@@ -164,6 +164,8 @@ function Sidebar({ collapsed, onToggleCollapse }) {
   const isChatPage = location.pathname === '/';
   const isDietLogPage = location.pathname === '/diet-log';
   const isReportPage = location.pathname === '/report';
+  const isMealParsePage = location.pathname === '/meal-parse';
+  const isRecipePage = location.pathname === '/recipe-generator';
 
   useEffect(() => {
     if (token) dispatch(fetchSessions(token));
@@ -266,6 +268,22 @@ function Sidebar({ collapsed, onToggleCollapse }) {
           >
             <BarChart3 size={18} />
             {!collapsed && <span>营养报告</span>}
+          </button>
+          <button
+            className={`sidebar-nav-item ${isMealParsePage ? 'sidebar-nav-item--active' : ''}`}
+            onClick={() => navigate('/meal-parse')}
+            title="外卖解析"
+          >
+            <Receipt size={18} />
+            {!collapsed && <span>外卖解析</span>}
+          </button>
+          <button
+            className={`sidebar-nav-item ${isRecipePage ? 'sidebar-nav-item--active' : ''}`}
+            onClick={() => navigate('/recipe-generator')}
+            title="食谱生成"
+          >
+            <Coffee size={18} />
+            {!collapsed && <span>食谱生成</span>}
           </button>
         </div>
 

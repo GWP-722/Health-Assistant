@@ -7,8 +7,12 @@ import './DietLogForm.css';
 
 function DietLogForm({ date, onSubmit, onClose }) {
   const { token } = useSelector(s => s.auth);
+  const todayStr = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
   const [formData, setFormData] = useState({
-    mealDate: date || new Date().toISOString().split('T')[0],
+    mealDate: date || todayStr,
     mealType: '早餐',
     foodName: '',
     quantity: '',
@@ -20,6 +24,7 @@ function DietLogForm({ date, onSubmit, onClose }) {
   });
   const [submitting, setSubmitting] = useState(false);
   const [estimating, setEstimating] = useState(false);
+  const [formError, setFormError] = useState(null);
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -64,24 +69,37 @@ function DietLogForm({ date, onSubmit, onClose }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError(null);
 
-    const foodName = `${formData.foodName.trim()}${formData.quantity ? ` (${formData.quantity.trim()})` : ''}`;
-
-    if (!formData.foodName.trim()) return;
-    if (!formData.calories || Number(formData.calories) < 0) return;
+    if (!formData.foodName.trim()) {
+      setFormError('请输入食物名称');
+      return;
+    }
+    if (!formData.calories || Number(formData.calories) <= 0) {
+      setFormError('请输入有效的热量值（大于 0）');
+      return;
+    }
+    if (!formData.mealDate) {
+      setFormError('请选择日期');
+      return;
+    }
 
     setSubmitting(true);
     try {
       await onSubmit({
         mealDate: formData.mealDate,
         mealType: formData.mealType,
-        foodName,
+        foodName: formData.foodName.trim(),
+        quantity: formData.quantity.trim(),
         calories: Math.round(Number(formData.calories)),
         protein: formData.protein ? Number(formData.protein) : 0,
         carbs: formData.carbs ? Number(formData.carbs) : 0,
         fat: formData.fat ? Number(formData.fat) : 0,
         notes: formData.notes.trim(),
+        source: 'manual',
       });
+    } catch (err) {
+      setFormError(err.message || '提交失败，请稍后重试');
     } finally {
       setSubmitting(false);
     }
@@ -101,6 +119,9 @@ function DietLogForm({ date, onSubmit, onClose }) {
         </div>
 
         <div className="diet-form-body">
+          {formError && (
+            <div className="diet-form-error">{formError}</div>
+          )}
           <div className="diet-form-row diet-form-row--split">
             <div className="diet-form-group">
               <label className="diet-form-label">日期</label>
@@ -108,6 +129,7 @@ function DietLogForm({ date, onSubmit, onClose }) {
                 type="date"
                 className="diet-form-input"
                 value={formData.mealDate}
+                max={todayStr}
                 onChange={e => handleChange('mealDate', e.target.value)}
                 required
               />

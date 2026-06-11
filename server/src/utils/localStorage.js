@@ -368,9 +368,12 @@ export async function localGetDietLogsByDate(userId, date) {
     .map(r => ({
       _id: r.id, id: r.id,
       userId: r.user_id, mealDate: r.meal_date, mealType: r.meal_type,
-      foodName: r.food_name, calories: Number(r.calories) || 0,
+      foodName: r.food_name, quantity: r.quantity || '',
+      calories: Number(r.calories) || 0,
       protein: Number(r.protein) || 0, carbs: Number(r.carbs) || 0,
-      fat: Number(r.fat) || 0, notes: r.notes || '', createdAt: r.created_at,
+      fat: Number(r.fat) || 0, notes: r.notes || '',
+      sessionId: r.session_id || null, source: r.source || 'manual',
+      createdAt: r.created_at,
     }));
 }
 
@@ -379,23 +382,29 @@ export async function localCreateDietLogV2(logData) {
   const row = {
     id,
     user_id: logData.userId,
+    session_id: logData.sessionId || null,
     meal_date: logData.mealDate,
     meal_type: logData.mealType,
     food_name: logData.foodName,
+    quantity: logData.quantity || '',
     calories: logData.calories,
     protein: logData.protein || 0,
     carbs: logData.carbs || 0,
     fat: logData.fat || 0,
     notes: logData.notes || '',
+    source: logData.source || 'manual',
     created_at: new Date().toISOString(),
   };
   await storage.insert('diet_logs_v2', row);
   return {
     _id: id, id,
     userId: row.user_id, mealDate: row.meal_date, mealType: row.meal_type,
-    foodName: row.food_name, calories: Number(row.calories) || 0,
+    foodName: row.food_name, quantity: row.quantity,
+    calories: Number(row.calories) || 0,
     protein: Number(row.protein) || 0, carbs: Number(row.carbs) || 0,
-    fat: Number(row.fat) || 0, notes: row.notes || '', createdAt: row.created_at,
+    fat: Number(row.fat) || 0, notes: row.notes || '',
+    sessionId: row.session_id, source: row.source,
+    createdAt: row.created_at,
   };
 }
 
@@ -435,8 +444,11 @@ export async function localGetDietLogsByDateRange(userId, startDate, endDate) {
     .map(r => ({
       _id: r.id, id: r.id,
       userId: r.user_id, mealDate: r.meal_date, mealType: r.meal_type,
-      foodName: r.food_name, calories: Number(r.calories) || 0,
+      foodName: r.food_name, quantity: r.quantity || '',
+      calories: Number(r.calories) || 0,
       protein: Number(r.protein) || 0, carbs: Number(r.carbs) || 0,
-      fat: Number(r.fat) || 0, notes: r.notes || '', createdAt: r.created_at,
+      fat: Number(r.fat) || 0, notes: r.notes || '',
+      sessionId: r.session_id || null, source: r.source || 'manual',
+      createdAt: r.created_at,
     }));
 }

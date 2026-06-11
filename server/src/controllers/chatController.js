@@ -4,6 +4,7 @@ import MemoryManager from '../utils/memoryManager.js';
 import { detectMemoryUpdates } from '../utils/memoryExtractor.js';
 import { create as createSession, findById as findSession } from '../models/Session.js';
 import { findById } from '../models/User.js';
+import { createOne as createDietLog } from '../models/DietLog.js';
 import supabase from '../config/supabase.js';
 
 let ragEngine = null;
@@ -345,8 +346,8 @@ async function syncChatUpdatesToDb(userId, updates) {
 }
 
 /**
- * 将对话中提取的饮食记录写入 Supabase diet_logs 表
- * 同时记录解析链路日志便于排查日期识别问题
+ * 将对话中提取的饮食记录统一写入 Supabase diet_logs 表（走 DietLog 模型）
+ * 与手动记录共用同一张表、同一接口
  */
 async function saveDietLogToSupabase(userId, dietData, sessionId) {
   try {
@@ -357,29 +358,21 @@ async function saveDietLogToSupabase(userId, dietData, sessionId) {
 
     if (!mealDate || !foodName) return;
 
-    const { data, error } = await supabase
-      .from('diet_logs')
-      .insert({
-        user_id: userId,
-        session_id: sessionId || null,
-        meal_date: mealDate,
-        meal_type: mealType,
-        food_name: foodName,
-        calories,
-        protein: 0,
-        carbs: 0,
-        fat: 0,
-        notes: `来自对话（${dietData.mealDateLabel || '今天'}）`,
-      })
-      .select('*')
-      .single();
+    const log = await createDietLog({
+      userId,
+      mealDate,
+      mealType,
+      foodName,
+      calories,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+      notes: `来自对话（${dietData.mealDateLabel || '今天'}）`,
+      sessionId: sessionId || null,
+      source: 'chat',
+    });
 
-    if (error) {
-      console.error('⚠️ [饮食记录写入] Supabase 写入失败:', error.message);
-      return;
-    }
-
-    console.log(`📝 [饮食记录写入] 日期=${mealDate}(${dietData.mealDateLabel || '-'}) 餐次=${mealType} 食物=${foodName} 热量=${calories}kcal`);
+    console.log(`📝 [饮食记录写入] 来源=chat 日期=${mealDate}(${dietData.mealDateLabel || '-'}) 餐次=${mealType} 食物=${foodName} 热量=${calories}kcal`);
   } catch (err) {
     console.error('⚠️ [饮食记录写入] 异常:', err.message);
   }

@@ -19,14 +19,7 @@ export async function getByUserAndDate(userId, date) {
       .order('created_at', { ascending: false });
 
     if (!error) {
-      return (data || []).map(r => ({
-        _id: r.id, id: r.id,
-        userId: r.user_id, mealDate: r.meal_date, mealType: r.meal_type,
-        foodName: r.food_name, calories: Number(r.calories),
-        protein: Number(r.protein) || 0, carbs: Number(r.carbs) || 0,
-        fat: Number(r.fat) || 0, notes: r.notes || '',
-        sessionId: r.session_id || null, createdAt: r.created_at,
-      }));
+      return (data || []).map(formatRow);
     }
   } catch (e) { /* 降级到本地存储 */ }
 
@@ -35,6 +28,7 @@ export async function getByUserAndDate(userId, date) {
 
 export async function createOne(logData) {
   try {
+    console.log(`📥 [创建记录] userId=${logData.userId} date=${logData.mealDate} food=${logData.foodName}`);
     const { data, error } = await supabase
       .from(TABLE)
       .insert({
@@ -43,26 +37,29 @@ export async function createOne(logData) {
         meal_date: logData.mealDate,
         meal_type: logData.mealType,
         food_name: logData.foodName,
+        quantity: logData.quantity || '',
         calories: logData.calories,
         protein: logData.protein || 0,
         carbs: logData.carbs || 0,
         fat: logData.fat || 0,
         notes: logData.notes || '',
+        source: logData.source || 'manual',
       })
       .select('*')
       .single();
 
-    if (!error) {
-      return {
-        _id: data.id, id: data.id,
-        userId: data.user_id, mealDate: data.meal_date, mealType: data.meal_type,
-        foodName: data.food_name, calories: Number(data.calories),
-        protein: Number(data.protein) || 0, carbs: Number(data.carbs) || 0,
-        fat: Number(data.fat) || 0, notes: data.notes || '',
-        sessionId: data.session_id || null, createdAt: data.created_at,
-      };
+    if (error) {
+      console.warn(`⚠️ Supabase插入错误: ${error.message}`);
+    } else {
+      console.log(`✅ [创建成功] 记录ID=${data?.id}`);
     }
-  } catch (e) { /* 降级到本地存储 */ }
+
+    if (!error && data) {
+      return formatRow(data);
+    }
+  } catch (e) { 
+    console.warn(`⚠️ 创建异常，降级到本地存储: ${e.message}`);
+  }
 
   return localCreateDietLogV2(logData);
 }
@@ -109,18 +106,24 @@ export async function getByUserAndDateRange(userId, startDate, endDate) {
       .order('created_at', { ascending: false });
 
     if (!error) {
-      return (data || []).map(r => ({
-        _id: r.id, id: r.id,
-        userId: r.user_id, mealDate: r.meal_date, mealType: r.meal_type,
-        foodName: r.food_name, calories: Number(r.calories),
-        protein: Number(r.protein) || 0, carbs: Number(r.carbs) || 0,
-        fat: Number(r.fat) || 0, notes: r.notes || '',
-        sessionId: r.session_id || null, createdAt: r.created_at,
-      }));
+      return (data || []).map(formatRow);
     }
   } catch (e) { /* 降级 */ }
 
   return localGetDietLogsByDateRange(userId, startDate, endDate);
+}
+
+function formatRow(r) {
+  return {
+    _id: r.id, id: r.id,
+    userId: r.user_id, mealDate: r.meal_date, mealType: r.meal_type,
+    foodName: r.food_name, quantity: r.quantity || '',
+    calories: Number(r.calories) || 0,
+    protein: Number(r.protein) || 0, carbs: Number(r.carbs) || 0,
+    fat: Number(r.fat) || 0, notes: r.notes || '',
+    sessionId: r.session_id || null, source: r.source || 'manual',
+    createdAt: r.created_at,
+  };
 }
 
 function calcStats(rows) {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import { RefreshCw, User, Target, Calendar, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { RefreshCw, User, Target, Calendar, TrendingUp, TrendingDown, Minus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetchWeeklyReport, fetchAiEvaluation } from '../services/reportService.js';
 import WeeklyTrendChart from '../components/report/WeeklyTrendChart.jsx';
 import DietStructureChart from '../components/report/DietStructureChart.jsx';
@@ -31,18 +31,26 @@ export default function NutritionReportPage() {
   const [loading, setLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [offset, setOffset] = useState(0);
+  const [cacheStatus, setCacheStatus] = useState(null);
   const reportContentRef = useRef(null);
 
-  const loadReport = useCallback(async () => {
+  const loadReport = useCallback(async (forceRefresh = false) => {
     if (!token) return;
     setLoading(true);
     setError(null);
+    setCacheStatus(null);
     try {
-      const res = await fetchWeeklyReport(reportType);
+      const res = await fetchWeeklyReport(reportType, offset, forceRefresh);
       if (res.success) {
         setReportData(res.data);
+        setCacheStatus(res.fromCache ? 'cache' : 'fresh');
         setAiData(null);
-        fetchAi(res.data);
+        if (res.fromCache) {
+          fetchAi(res.data);
+        } else {
+          fetchAi(res.data);
+        }
       } else {
         setError(res.message || '加载失败');
       }
@@ -51,7 +59,7 @@ export default function NutritionReportPage() {
     } finally {
       setLoading(false);
     }
-  }, [token, reportType]);
+  }, [token, reportType, offset]);
 
   const fetchAi = useCallback(async (data) => {
     setAiLoading(true);
@@ -69,10 +77,19 @@ export default function NutritionReportPage() {
 
   useEffect(() => {
     if (token) loadReport();
-  }, [token, reportType]);
+  }, [token, reportType, offset]);
 
   const handleTypeChange = (type) => {
     setReportType(type);
+    setOffset(0);
+  };
+
+  const handlePrev = () => {
+    setOffset(o => o - 1);
+  };
+
+  const handleNext = () => {
+    setOffset(o => o + 1);
   };
 
   const getExportFileName = () => {
@@ -101,9 +118,23 @@ export default function NutritionReportPage() {
               本月
             </button>
           </div>
+          <div className="report-period-nav">
+            <button className="period-nav-btn" onClick={handlePrev} title={reportType === 'week' ? '上一周' : '上一月'}>
+              <ChevronLeft size={16} />
+            </button>
+            <span className="period-label">{reportData?.period?.label || ''}</span>
+            <button className="period-nav-btn" onClick={handleNext} disabled={offset >= 0} title={reportType === 'week' ? '下一周' : '下一月'}>
+              <ChevronRight size={16} />
+            </button>
+          </div>
         </div>
         <div className="report-header-right">
-          <button className="refresh-btn" onClick={loadReport} disabled={loading}>
+          {cacheStatus && (
+            <span className={`cache-status cache-status--${cacheStatus}`}>
+              {cacheStatus === 'cache' ? '已缓存' : '已刷新'}
+            </span>
+          )}
+          <button className="refresh-btn" onClick={() => loadReport(true)} disabled={loading}>
             <RefreshCw size={16} className={loading ? 'spin' : ''} />
             {loading ? '加载中...' : '刷新'}
           </button>
@@ -113,7 +144,7 @@ export default function NutritionReportPage() {
       {error && (
         <div className="report-error">
           <p>{error}</p>
-          <button onClick={loadReport}>重试</button>
+          <button onClick={() => loadReport(true)}>重试</button>
         </div>
       )}
 

@@ -17,8 +17,9 @@ const MONTH_NAMES = [
  * @param {string[]} hasRecordDates 有饮食记录的日期数组
  * @param {Function} onSelectDate  选中日期回调
  * @param {Function} onClose       关闭面板回调
+ * @param {Function} onMonthChange 切换月份回调 (year, monthIndex) => void
  */
-function MonthlyCalendarPopup({ selectedDate, hasRecordDates, onSelectDate, onClose }) {
+function MonthlyCalendarPopup({ selectedDate, hasRecordDates, onSelectDate, onClose, onMonthChange }) {
   const today = useMemo(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -89,20 +90,34 @@ function MonthlyCalendarPopup({ selectedDate, hasRecordDates, onSelectDate, onCl
   }, [viewYear, viewMonth, today, selectedDate, recordSet]);
 
   const goPrevMonth = () => {
+    let newYear = viewYear;
+    let newMonth = viewMonth;
     if (viewMonth === 0) {
-      setViewYear(viewYear - 1);
-      setViewMonth(11);
+      newYear = viewYear - 1;
+      newMonth = 11;
     } else {
-      setViewMonth(viewMonth - 1);
+      newMonth = viewMonth - 1;
+    }
+    setViewYear(newYear);
+    setViewMonth(newMonth);
+    if (onMonthChange) {
+      onMonthChange(newYear, newMonth);
     }
   };
 
   const goNextMonth = () => {
+    let newYear = viewYear;
+    let newMonth = viewMonth;
     if (viewMonth === 11) {
-      setViewYear(viewYear + 1);
-      setViewMonth(0);
+      newYear = viewYear + 1;
+      newMonth = 0;
     } else {
-      setViewMonth(viewMonth + 1);
+      newMonth = viewMonth + 1;
+    }
+    setViewYear(newYear);
+    setViewMonth(newMonth);
+    if (onMonthChange) {
+      onMonthChange(newYear, newMonth);
     }
   };
 

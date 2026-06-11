@@ -11,6 +11,8 @@ import RegisterPage from './pages/RegisterPage.jsx';
 import DietLogPage from './pages/DietLogPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import NutritionReportPage from './pages/NutritionReportPage.jsx';
+import MealParsePage from './pages/MealParsePage.jsx';
+import RecipeGeneratorPage from './pages/RecipeGeneratorPage.jsx';
 
 import './App.css';
 
@@ -55,6 +57,8 @@ function App() {
           <Route path="diet-log" element={<DietLogPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="report" element={<NutritionReportPage />} />
+          <Route path="meal-parse" element={<MealParsePage />} />
+          <Route path="recipe-generator" element={<RecipeGeneratorPage />} />
         </Route>
 
         {/* 未匹配路由重定向到首页 */}
