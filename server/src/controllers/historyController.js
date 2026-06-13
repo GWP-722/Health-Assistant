@@ -1,7 +1,4 @@
-import { listBySession, removeOne } from '../models/ChatHistory.js';
-import { deleteBySession } from '../models/ChatHistory.js';
-
-const ChatHistory = { listBySession, removeOne, deleteBySession };
+import { listBySession, removeOne, deleteBySession } from '../models/ChatHistory.js';
 
 export async function getBySession(req, res, next) {
   try {
@@ -12,7 +9,7 @@ export async function getBySession(req, res, next) {
       return res.status(400).json({ success: false, message: '缺少 sessionId 参数' });
     }
 
-    const messages = await ChatHistory.listBySession(userId, sessionId);
+    const messages = await listBySession(userId, sessionId);
     res.json({ success: true, data: messages });
 
   } catch (error) {
@@ -25,7 +22,7 @@ export async function deleteMessage(req, res, next) {
     const userId = req.user.userId;
     const { messageId } = req.params;
 
-    await ChatHistory.removeOne(messageId, userId);
+    await removeOne(messageId, userId);
     res.json({ success: true, message: '已删除' });
 
   } catch (error) {
@@ -38,7 +35,7 @@ export async function deleteBySessionId(req, res, next) {
     const userId = req.user.userId;
     const { sessionId } = req.params;
 
-    const result = await ChatHistory.deleteBySession(sessionId, userId);
+    const result = await deleteBySession(sessionId, userId);
     res.json({ success: true, deletedCount: result.deletedCount });
 
   } catch (error) {

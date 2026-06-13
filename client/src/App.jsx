@@ -1,10 +1,9 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 
-// 导入布局组件
 import MainLayout from './components/layout/MainLayout.jsx';
+import ToastContainer from './components/common/Toast.jsx';
 
-// 导入页面组件
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
@@ -64,6 +63,7 @@ function App() {
         {/* 未匹配路由重定向到首页 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <ToastContainer />
     </div>
   );
 }

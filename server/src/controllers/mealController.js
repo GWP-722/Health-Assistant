@@ -11,25 +11,6 @@ import { recognizeReceiptText } from '../services/baiduOcrService.js';
 import { clearUserReportCache } from '../utils/reportCache.js';
 import axios from 'axios';
 
-// RAG 模块缓存（避免每次调用都动态 import）
-let ragSearchKnowledge = null;
-let ragModuleLoaded = false;
-let ragModuleError = null;
-
-// 单次加载 RAG 模块（启动时或首次使用时）
-async function loadRagModule() {
-  if (ragModuleLoaded) return;
-  ragModuleLoaded = true;
-  try {
-    const ragModule = await import('../../rag/ragLoader.js');
-    ragSearchKnowledge = ragModule.searchKnowledge;
-    console.log('[meal] RAG 模块加载成功');
-  } catch (e) {
-    ragModuleError = e;
-    console.warn('[meal] RAG 模块加载失败，营养校准将跳过知识库检索:', e.message);
-  }
-}
-
 const LOCAL_DATE_FMT = (d) => {
   const yy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -167,37 +148,21 @@ export async function saveDishes(req, res, next) {
       source: 'manual',
     }));
 
-    // 批量插入 Supabase
+    // 批量插入 Supabase（失败则逐条兜底）
     let savedCount = 0;
     try {
-      const { data, error } = await supabase
-        .from('diet_logs')
-        .insert(rows)
-        .select('id');
-
+      const { data, error } = await supabase.from('diet_logs').insert(rows).select('id');
       if (!error && data) {
         savedCount = data.length;
-      } else if (error) {
-        // 逐条插入兜底
+      } else {
         for (const row of rows) {
-          try {
-            const { error: singleErr } = await supabase.from('diet_logs').insert(row);
-            if (!singleErr) savedCount++;
-          } catch (e) {
-            console.error('[meal] 单条插入失败:', e.message);
-          }
-        }
-      }
-    } catch (dbError) {
-      console.error('[meal] 批量插入失败:', dbError.message);
-      // 逐条兜底
-      for (const row of rows) {
-        try {
           const { error: singleErr } = await supabase.from('diet_logs').insert(row);
           if (!singleErr) savedCount++;
-        } catch (e) {
-          console.error('[meal] 单条插入失败:', e.message);
         }
+      }
+    } catch {
+      for (const row of rows) {
+        try { await supabase.from('diet_logs').insert(row); savedCount++; } catch {}
       }
     }
 
@@ -304,33 +269,21 @@ async function parseDishesWithDeepSeek(ocrText) {
 async function calibrateWithRAG(dishes) {
   if (!dishes || dishes.length === 0) return [];
 
-  // 确保 RAG 模块已加载（仅首次会尝试 import）
-  await loadRagModule();
-
-  // 获取RAG知识库中相关营养知识
   let ragContext = '';
-  if (ragSearchKnowledge) {
-    try {
-      const dishNames = dishes.map(d => d.name).filter(Boolean);
-      const searchResults = await Promise.all(
-        dishNames.map(name => ragSearchKnowledge(name, 2))
-      );
-      const allEntries = searchResults.flat();
-      if (allEntries.length > 0) {
-        ragContext = allEntries
-          .map(e => `[${e.type || 'knowledge'}] ${e.id}: ${e.content || e.title}`)
-          .join('\n');
-      }
-    } catch (e) {
-      // 区分：模块加载成功但检索失败（如知识库文件损坏）
-      console.warn('[meal] RAG检索运行时错误:', e.message);
+  try {
+    const { searchKnowledge } = await import('../../rag/ragLoader.js');
+    const dishNames = dishes.map(d => d.name).filter(Boolean);
+    const searchResults = await Promise.all(
+      dishNames.map(name => searchKnowledge(name, 2))
+    );
+    const allEntries = searchResults.flat();
+    if (allEntries.length > 0) {
+      ragContext = allEntries
+        .map(e => `[${e.type || 'knowledge'}] ${e.id}: ${e.content || e.title}`)
+        .join('\n');
     }
-  } else if (ragModuleError) {
-    // 模块不存在时的明确提示（仅首次打印，后续静默跳过）
-    if (!ragModuleError.logged) {
-      console.warn('[meal] RAG模块不可用，跳过知识库检索');
-      ragModuleError.logged = true;
-    }
+  } catch (e) {
+    console.warn('[meal] RAG检索跳过:', e.message);
   }
 
   // 构建营养估算 Prompt

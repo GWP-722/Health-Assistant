@@ -70,17 +70,4 @@ export function clearUserReportCache(userId) {
   }
 }
 
-/**
- * 获取缓存统计信息（调试用）
- */
-export function getCacheStats() {
-  return {
-    size: store.size,
-    entries: Array.from(store.entries()).map(([k, v]) => ({
-      key: k,
-      age: Math.round((now() - v.timestamp) / 1000) + 's',
-    })),
-  };
-}
-
-export default { getReportCache, setReportCache, getAiCache, setAiCache, clearUserReportCache, getCacheStats };
+export default { getReportCache, setReportCache, getAiCache, setAiCache, clearUserReportCache };

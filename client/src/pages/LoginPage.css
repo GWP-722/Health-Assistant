@@ -160,32 +160,3 @@
   color: #388E3C;
   text-decoration: underline;
 }
-
-/* ─── 移动端适配 ─── */
-@media (max-width: 480px) {
-  .login-page {
-    padding: 12px;
-    align-items: flex-start;
-    padding-top: 40px;
-  }
-
-  .login-card {
-    padding: 28px 22px;
-    border-radius: 16px;
-    max-width: 100%;
-  }
-
-  .logo-title {
-    font-size: 20px;
-  }
-
-  .form-input {
-    padding: 14px 16px;
-    font-size: 16px;
-  }
-
-  .form-submit-btn {
-    padding: 14px 0;
-    font-size: 16px;
-  }
-}

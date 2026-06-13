@@ -27,49 +27,9 @@ const __dirname = path.dirname(__filename);
 const app = express();
 
 app.set('trust proxy', 1);
-
-// 安全头（生产环境稍严格，开发环境放宽 CSP）
-const isProduction = config.nodeEnv === 'production';
-app.use(helmet({
-  contentSecurityPolicy: false,
-  crossOriginEmbedderPolicy: false,
-  crossOriginResourcePolicy: false,
-  crossOriginOpenerPolicy: isProduction ? { policy: 'same-origin-allow-popups' } : false,
-}));
-
-// CORS：生产环境允许公网域名，开发环境放开
-const allowedOrigins = isProduction
-  ? [config.clientUrl, ...(config.clientUrl.replace('https://', 'http://') !== config.clientUrl ? [config.clientUrl.replace('https://', 'http://')] : [])]
-  : config.clientUrl;
-app.use(cors({
-  origin: isProduction
-    ? (origin, callback) => {
-        // 允许无 origin 的请求（移动端 App、Postman 等）
-        if (!origin) return callback(null, true);
-        if (allowedOrigins.some(o => origin.startsWith(o) || origin === o)) {
-          return callback(null, true);
-        }
-        callback(null, true); // 公网部署放宽 cors，由 nginx 层控制
-      }
-    : config.clientUrl,
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
-
-// 请求体大小限制
-app.use(express.json({ limit: config.request.maxBodySize }));
-app.use(express.urlencoded({ limit: config.request.maxBodySize, extended: true }));
-
-// 请求超时中间件
-app.use((req, res, next) => {
-  res.setTimeout(config.request.requestTimeout, () => {
-    if (!res.headersSent) {
-      res.status(408).json({ success: false, message: '请求超时' });
-    }
-  });
-  next();
-});
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginResourcePolicy: false }));
+app.use(cors({ origin: config.clientUrl, credentials: true, methods: ['GET','POST','PUT','DELETE','PATCH','OPTIONS'] }));
+app.use(express.json({ limit: '10mb' }));
 
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), { maxAge: '7d' }));
 
@@ -114,12 +74,9 @@ async function startServer() {
   loadKnowledgeBase();
   console.log('📚 RAG 知识库已加载');
 
-  const host = process.env.HOST || '0.0.0.0';
-  app.listen(config.port, host, () => {
-    console.log(`🍎 健康饮食助手运行中: http://${host === '0.0.0.0' ? 'localhost' : host}:${config.port}`);
+  app.listen(config.port, () => {
+    console.log(`🍎 健康饮食助手运行中: http://localhost:${config.port}`);
     console.log(`🗄️ Supabase: ${config.supabase.url}`);
-    console.log(`🌐 环境: ${config.nodeEnv}`);
-    console.log(`📡 监听: ${host}:${config.port}`);
 
     startMemoryScheduler();
   });

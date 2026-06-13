@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Send, Square, Camera, X, Image } from 'lucide-react';
+import VoiceInputButton from './VoiceInputButton.jsx';
 import './ChatInput.css';
 
 const STORAGE_KEY = 'chat_input_draft';
@@ -30,6 +31,8 @@ function saveDraft(text) {
 function ChatInput({ onSend, onStop, disabled = false, isStreaming = false, prefillText = '' }) {
   const [inputValue, setInputValue] = useState(() => loadDraft());
   const [placeholder, setPlaceholder] = useState('');
+  const [isListening, setIsListening] = useState(false);
+  const [interimTranscript, setInterimTranscript] = useState('');
   const textareaRef = useRef(null);
   const prefillRef = useRef(prefillText);
   const fileInputRef = useRef(null);
@@ -67,7 +70,7 @@ function ChatInput({ onSend, onStop, disabled = false, isStreaming = false, pref
     el.style.height = Math.min(el.scrollHeight, 200) + 'px';
   }, []);
 
-  useEffect(() => { adjustHeight(); }, [inputValue, adjustHeight]);
+  useEffect(() => { adjustHeight(); }, [inputValue, interimTranscript, adjustHeight]);
 
   const clearImage = () => {
     setImageBase64(null);
@@ -91,8 +94,30 @@ function ChatInput({ onSend, onStop, disabled = false, isStreaming = false, pref
     }
   };
 
+  const handleTranscript = useCallback((text) => {
+    setIsListening(false);
+    setInterimTranscript('');
+    setInputValue(prev => {
+      const newVal = prev.trim() ? prev + ' ' + text : text;
+      saveDraft(newVal);
+      return newVal;
+    });
+    setTimeout(() => {
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+        textareaRef.current.setSelectionRange(textareaRef.current.value.length, textareaRef.current.value.length);
+      }
+    }, 50);
+  }, []);
+
   const handleSend = () => {
-    const trimmed = inputValue.trim();
+    let text = inputValue;
+    if (isListening && interimTranscript) {
+      text = text.trim() ? text + ' ' + interimTranscript : interimTranscript;
+      setIsListening(false);
+      setInterimTranscript('');
+    }
+    const trimmed = text.trim();
     if ((!trimmed && !imageBase64) || disabled || isStreaming) return;
 
     onSend(trimmed, imageBase64 ? { imageBase64 } : null);
@@ -105,6 +130,10 @@ function ChatInput({ onSend, onStop, disabled = false, isStreaming = false, pref
 
   const handleInputChange = (e) => {
     const val = e.target.value;
+    if (isListening) {
+      setIsListening(false);
+      setInterimTranscript('');
+    }
     setInputValue(val);
     saveDraft(val);
   };
@@ -151,14 +180,27 @@ function ChatInput({ onSend, onStop, disabled = false, isStreaming = false, pref
           <Camera size={18} />
         </button>
 
+        <VoiceInputButton
+          onTranscript={handleTranscript}
+          onInterimTranscript={setInterimTranscript}
+          onListeningChange={setIsListening}
+          disabled={disabled || isStreaming}
+          isStreaming={isStreaming}
+        />
+
         <textarea
           ref={textareaRef}
-          className="chat-input-textarea"
-          placeholder={imageBase64 ? '输入你想问的问题（可选），如"这个菜适合减脂吃吗"...' : `输入你的饮食问题，如「${placeholder}」`}
-          value={inputValue}
+          className={`chat-input-textarea${isListening ? ' is-listening' : ''}`}
+          placeholder={
+            isListening ? '正在聆听…' :
+            imageBase64 ? '输入你想问的问题（可选），如"这个菜适合减脂吃吗"...' :
+            `输入你的饮食问题，如「${placeholder}」`
+          }
+          value={isListening ? (inputValue + (interimTranscript ? ' ' + interimTranscript : '')) : inputValue}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           disabled={disabled}
+          readOnly={isListening}
           rows={1}
         />
 
@@ -179,7 +221,7 @@ function ChatInput({ onSend, onStop, disabled = false, isStreaming = false, pref
       </div>
 
       <p className="chat-input-hint">
-        {imageBase64 ? '已附加图片 · ' : ''}Enter 发送 · Shift + Enter 换行
+        {isListening ? '正在聆听… 点击麦克风按钮停止' : imageBase64 ? '已附加图片 · ' : ''}{isListening ? '' : `Enter 发送 · Shift + Enter 换行`}
       </p>
     </div>
   );

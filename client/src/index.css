@@ -149,8 +149,6 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
 }
 
 body {
@@ -160,15 +158,11 @@ body {
   line-height: 1.6;
   overflow: hidden;
   height: 100vh;
-  height: 100dvh;
   transition: background-color var(--transition-normal), color var(--transition-normal);
-  overscroll-behavior: none;
-  -webkit-overflow-scrolling: touch;
 }
 
 #root {
   height: 100vh;
-  height: 100dvh;
   width: 100vw;
   overflow: hidden;
 }
@@ -185,48 +179,3 @@ input, textarea { font-family: inherit; font-size: inherit; outline: none; borde
 
 /* 选中文本颜色 */
 ::selection { background: var(--color-primary); color: #fff; }
-
-/* ═══════════════════════════════════════════════════
-   移动端全局适配
-   ═══════════════════════════════════════════════════ */
-
-/* 确保可点击区域足够大 */
-@media (max-width: 767px) {
-  button, .action-btn, .recipe-tab, .meal-type-btn,
-  .upload-action-btn, .preview-btn, .recipe-parse-btn,
-  .recipe-generate-btn, .recipe-add-btn, .save-btn,
-  .sidebar-nav-item, .sidebar-footer-btn,
-  input[type="date"], select {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  /* 输入框字体不小于16px防止iOS缩放 */
-  input, textarea, select {
-    font-size: 16px !important;
-  }
-
-  /* 弹窗全局居中 */
-  [class*="modal"], [class*="overlay"], [class*="dialog"],
-  [class*="popup"] {
-    max-width: calc(100vw - 32px);
-  }
-
-  /* 表格横向滚动 */
-  [class*="table-wrap"],
-  .report-charts-grid {
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* 侧边栏关闭按钮增大触控区域 */
-  .sidebar-toggle-btn {
-    min-width: 44px;
-    min-height: 44px;
-  }
-}
-
-@media (max-width: 480px) {
-  html {
-    font-size: 14px;
-  }
-}

@@ -6,24 +6,17 @@
  * 支持一键添加到饮食日志
  */
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles, Camera, FileText, Upload, X, Plus, PlusCircle,
+  Sparkles, Camera, FileText, X, Plus, PlusCircle,
   Utensils, Clock, Flame, AlertCircle, CheckCircle2, Loader2,
-  Dumbbell, Scale, Apple, Wheat, Beef, Fish
+  Wheat, Beef, Fish
 } from 'lucide-react';
 import {
   generateRecipe, recognizeIngredients, addRecipeToLog
 } from '../services/recipeService.js';
 import './RecipeGeneratorPage.css';
-
-const GOAL_MAP = {
-  weight_loss: '减脂',
-  muscle_gain: '增肌',
-  balanced: '均衡饮食',
-};
 
 const DIFFICULTY_COLOR = {
   '简单': '#4CAF50',
@@ -32,7 +25,6 @@ const DIFFICULTY_COLOR = {
 };
 
 export default function RecipeGeneratorPage() {
-  const navigate = useNavigate();
   const { token } = useSelector((s) => s.auth);
 
   // 输入模式

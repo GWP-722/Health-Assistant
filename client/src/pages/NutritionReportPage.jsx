@@ -46,11 +46,7 @@ export default function NutritionReportPage() {
         setReportData(res.data);
         setCacheStatus(res.fromCache ? 'cache' : 'fresh');
         setAiData(null);
-        if (res.fromCache) {
-          fetchAi(res.data);
-        } else {
-          fetchAi(res.data);
-        }
+        fetchAi(res.data);
       } else {
         setError(res.message || '加载失败');
       }
